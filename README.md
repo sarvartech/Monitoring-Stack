@@ -47,6 +47,28 @@ Supports both **Ubuntu / Debian (`apt`)** and **CentOS / Rocky / AlmaLinux / RHE
 
 ---
 
+## Screenshots & Live Preview
+
+### 1. Linux Servers Monitoring Dashboard (Grafana)
+![Linux Servers Monitoring Dashboard](docs/screenshots/01-linux-dashboard.png)
+
+### 2. Windows Servers Monitoring Dashboard (Grafana)
+![Windows Servers Monitoring Dashboard](docs/screenshots/02-windows-dashboard.png)
+
+### 3. Prometheus VM Groups Tree (Drag & Drop + 100+ VM Bulk Move)
+![VM Groups Tree](docs/screenshots/03-vm-groups-tree.png)
+
+### 4. No-Code Custom Alert Rule Builder (Live Telegram Preview)
+![Custom Alert Rule Builder](docs/screenshots/04-custom-alert-builder.png)
+
+### 5. Web UI Telegram Bot & Branding Settings (Zero `.env` Edits)
+![Bot Settings](docs/screenshots/05-bot-settings.png)
+
+### 6. Real-Time Telegram Alert (`FIRING` -> `RESOLVED` with Grafana Screenshot)
+![Telegram Alert with Grafana Screenshot](docs/screenshots/06-telegram-alert.jpg)
+
+---
+
 ## Quick Start Deployment
 
 ### 1. Clone & Configure Master `.env`
