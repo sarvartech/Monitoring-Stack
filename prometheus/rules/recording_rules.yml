@@ -1,0 +1,157 @@
+# ==============================================================================
+# Unified Recording Rules for Linux (node_exporter) & Windows (windows_exporter)
+# Compatible with node_exporter 1.x and windows_exporter v0.25 through v0.31+
+# ==============================================================================
+groups:
+  - name: enterprise_vm_unified_metrics
+    interval: 10s
+    rules:
+      # ------------------------------------------------------------------------
+      # 1. Host Availability (1 = UP, 0 = DOWN)
+      # ------------------------------------------------------------------------
+      - record: vm:up
+        expr: up{job=~"linux-nodes|windows-nodes"}
+
+      # ------------------------------------------------------------------------
+      # 2. CPU Utilization (%) — 0 to 100
+      # ------------------------------------------------------------------------
+      - record: vm:cpu_usage_percent
+        expr: |
+          clamp_min(clamp_max(
+            100 - (avg by (host, instance, project, env, os, job) (rate(node_cpu_seconds_total{mode="idle"}[25s])) * 100),
+            100), 0)
+          or
+          clamp_min(clamp_max(
+            100 - (avg by (host, instance, project, env, os, job) (rate(windows_cpu_time_total{mode="idle"}[25s])) * 100),
+            100), 0)
+
+      # ------------------------------------------------------------------------
+      # 3. CPU Cores Count
+      # ------------------------------------------------------------------------
+      - record: vm:cpu_cores
+        expr: |
+          count by (host, instance, project, env, os, job) (node_cpu_seconds_total{mode="idle"})
+          or
+          count by (host, instance, project, env, os, job) (windows_cpu_time_total{mode="idle"})
+
+      # ------------------------------------------------------------------------
+      # 4. Memory Total (Bytes) & Memory Usage (%)
+      # Supports windows_exporter v0.30+ (windows_memory_physical_total_bytes)
+      # and legacy v0.25-v0.29 (windows_cs_physical_memory_bytes / windows_os_visible_memory_bytes)
+      # ------------------------------------------------------------------------
+      - record: vm:memory_total_bytes
+        expr: |
+          node_memory_MemTotal_bytes
+          or
+          windows_memory_physical_total_bytes
+          or
+          windows_cs_physical_memory_bytes
+          or
+          windows_os_visible_memory_bytes
+
+      - record: vm:memory_available_bytes
+        expr: |
+          node_memory_MemAvailable_bytes
+          or
+          windows_memory_available_bytes
+          or
+          windows_os_physical_memory_free_bytes
+
+      - record: vm:memory_usage_percent
+        expr: |
+          clamp_min(clamp_max(
+            100 * (1 - (vm:memory_available_bytes / vm:memory_total_bytes)),
+            100), 0)
+
+      # ------------------------------------------------------------------------
+      # 5. Disk / Filesystem Usage (%) per Mountpoint / Drive
+      # Excludes pseudo filesystems on Linux and HarddiskVolume shadow paths on Windows
+      # ------------------------------------------------------------------------
+      - record: vm:disk_usage_percent
+        expr: |
+          label_replace(
+            clamp_min(clamp_max(
+              100 * (1 - (
+                node_filesystem_avail_bytes{fstype!~"tmpfs|devtmpfs|overlay|squashfs|nsfs|ramfs|proc|sysfs|cgroup2?|fuse.*", mountpoint!~"/boot.*|/snap.*|/run.*|/var/lib/docker.*"}
+                /
+                node_filesystem_size_bytes{fstype!~"tmpfs|devtmpfs|overlay|squashfs|nsfs|ramfs|proc|sysfs|cgroup2?|fuse.*", mountpoint!~"/boot.*|/snap.*|/run.*|/var/lib/docker.*"}
+              )),
+              100), 0),
+            "disk", "$1", "mountpoint", "(.*)"
+          )
+          or
+          label_replace(
+            clamp_min(clamp_max(
+              100 * (1 - (
+                windows_logical_disk_free_bytes{volume!~"HarddiskVolume.*"}
+                /
+                windows_logical_disk_size_bytes{volume!~"HarddiskVolume.*"}
+              )),
+              100), 0),
+            "disk", "$1", "volume", "(.*)"
+          )
+
+      # Max disk utilization across all disks on a VM (great for Fleet Overview table)
+      - record: vm:disk_max_usage_percent
+        expr: max by (host, instance, project, env, os, job) (vm:disk_usage_percent)
+
+      # ------------------------------------------------------------------------
+      # 6. Network Traffic (bits/sec) — Total per VM (In + Out)
+      # ------------------------------------------------------------------------
+      - record: vm:network_rx_bps
+        expr: |
+          sum by (host, instance, project, env, os, job) (
+            rate(node_network_receive_bytes_total{device!~"lo|veth.*|docker.*|br-.*|virbr.*"}[2m]) * 8
+          )
+          or
+          sum by (host, instance, project, env, os, job) (
+            rate(windows_net_bytes_received_total{nic!~"isatap.*|Loopback.*|Teredo.*"}[2m]) * 8
+          )
+
+      - record: vm:network_tx_bps
+        expr: |
+          sum by (host, instance, project, env, os, job) (
+            rate(node_network_transmit_bytes_total{device!~"lo|veth.*|docker.*|br-.*|virbr.*"}[2m]) * 8
+          )
+          or
+          sum by (host, instance, project, env, os, job) (
+            rate(windows_net_bytes_sent_total{nic!~"isatap.*|Loopback.*|Teredo.*"}[2m]) * 8
+          )
+
+      - record: vm:network_total_bps
+        expr: vm:network_rx_bps + vm:network_tx_bps
+
+      # ------------------------------------------------------------------------
+      # 7. Process Count
+      # Linux: node_procs_running + node_procs_blocked OR total threads/processes via node_processes_state / node_schedstat / load
+      # Note: node_exporter exposes node_procs_running + node_procs_blocked by default,
+      # and if --collector.processes is enabled it exposes sum(node_processes_state).
+      # ------------------------------------------------------------------------
+      - record: vm:processes_count
+        expr: |
+          sum by (host, instance, project, env, os, job) (node_processes_state)
+          or
+          (node_procs_running + node_procs_blocked)
+          or
+          windows_system_processes
+          or
+          windows_os_processes
+
+      # ------------------------------------------------------------------------
+      # 8. System Uptime (Seconds)
+      # Supports node_exporter and windows_exporter v0.25 through v0.31+
+      # Uses host-local current timestamp minus boot timestamp to avoid clock skew!
+      # ------------------------------------------------------------------------
+      - record: vm:uptime_seconds
+        expr: |
+          clamp_min(time() - node_boot_time_seconds, 0)
+          or
+          (windows_system_boot_time_timestamp_seconds < 1e9)
+          or
+          clamp_min(windows_time_current_timestamp_seconds - (windows_system_boot_time_timestamp_seconds >= 1e9), 0)
+          or
+          clamp_min(time() - (windows_system_boot_time_timestamp_seconds >= 1e9), 0)
+          or
+          clamp_min(time() - windows_system_boot_time_timestamp, 0)
+          or
+          clamp_min(time() - windows_system_system_up_time, 0)

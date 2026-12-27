@@ -1,0 +1,15 @@
+# ==============================================================================
+# Windows VMs Target Inventory (windows_exporter default port: 9182)
+# ==============================================================================
+# Prometheus automatically reloads this file every 30s — NO restart needed!
+# You can edit this file directly or use: ./manage-targets.sh add windows ...
+#
+# Example entry:
+# - targets:
+#     - "192.168.100.30:9182"
+#   labels:
+#     host: "windows-client-01"
+#     project: "ACTIVE-DIRECTORY"
+#     env: "prod"
+# ==============================================================================
+[]

@@ -1,0 +1,15 @@
+# ==============================================================================
+# Linux VMs Target Inventory (node_exporter default port: 9100)
+# ==============================================================================
+# Prometheus automatically reloads this file every 30s — NO restart needed!
+# You can edit this file directly or use: ./manage-targets.sh add linux ...
+#
+# Example entry:
+# - targets:
+#     - "192.168.100.40:9100"
+#   labels:
+#     host: "linux-client-01"
+#     project: "CORE-APP"
+#     env: "prod"
+# ==============================================================================
+[]

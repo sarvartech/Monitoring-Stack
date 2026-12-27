@@ -1,0 +1,37 @@
+# ==============================================================================
+# CUSTOMIZABLE PROJECT / BUSINESS GROUP CLASSIFIER
+# ==============================================================================
+# Priority order used by Alert Service:
+#   1. Prometheus target label `project` (set in targets/linux_targets.yml or windows_targets.yml)
+#   2. First matching regex pattern below (checked against hostname, case-insensitive)
+#   3. default_group fallback
+#
+# Customize this file per customer deployment without touching any Python code!
+# ==============================================================================
+
+default_group: "INFRASTRUCTURE"
+
+rules:
+  - group: "DATABASE"
+    patterns:
+      - "(^|[-_])(db|sql|postgres|pg|mysql|mariadb|oracle|mongo|redis)([-_0-9]|$)"
+
+  - group: "WEB / API"
+    patterns:
+      - "(^|[-_])(web|nginx|haproxy|api|gateway|proxy|frontend|backend)([-_0-9]|$)"
+
+  - group: "ACTIVE DIRECTORY / CORE"
+    patterns:
+      - "(^|[-_])(dc|ad|ldap|dns|dhcp|ntp|file|fs)([-_0-9]|$)"
+
+  - group: "ERP / BUSINESS APPS"
+    patterns:
+      - "(^|[-_])(erp|1c|crm|billing|pay|app)([-_0-9]|$)"
+
+  - group: "MONITORING"
+    patterns:
+      - "(^|[-_])(grafana|prometheus|monitor|alert|zabbix)([-_0-9]|$)"
+
+  - group: "SECURITY / NETWORK"
+    patterns:
+      - "(^|[-_])(fw|firewall|vpn|waf|siem|av|kaspersky|edr)([-_0-9]|$)"

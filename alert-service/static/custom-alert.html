@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise VM Monitoring — Control Center</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --sidebar: #0e131e;
+      --surface: #121826;
+      --surface-2: #182032;
+      --border: #222e45;
+      --border-hover: #364a6e;
+      --text: #e6edf7;
+      --muted: #8899b5;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --purple: #a855f7;
+      --radius: 11px;
+      --sidebar-w: 248px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      line-height: 1.48;
+    }
+
+    /* ==================== LEFT SIDEBAR ==================== */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      padding: 18px 14px;
+      z-index: 30;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 4px 8px 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+    .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+    .brand-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+
+    .nav-group-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #5f708d;
+      padding: 6px 10px 6px;
+    }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 18px;
+    }
+    .nav-item {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-decoration: none;
+      transition: all 0.14s ease;
+      text-align: left;
+      width: 100%;
+    }
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+    .nav-item.active {
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+    }
+    .nav-item-left { display: flex; align-items: center; gap: 10px; }
+    .nav-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+    }
+    .nav-item.active .nav-badge { background: rgba(59, 130, 246, 0.3); color: #dbeafe; }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .fleet-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    /* ==================== MAIN CONTENT ==================== */
+    .workspace {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .page-header {
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(14, 19, 30, 0.7);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .page-header h1 { font-size: 18px; font-weight: 700; }
+    .page-header p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+
+    .page-body {
+      padding: 22px 28px 40px;
+      max-width: 1380px;
+      width: 100%;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ==================== COMMON CONTROLS ==================== */
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      transition: all 0.14s ease;
+    }
+    .btn:hover { border-color: var(--border-hover); background: #1f2a40; }
+    .btn-primary { background: linear-gradient(135deg, #2563eb, #3b82f6); border-color: #3b82f6; color: #fff; }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-success { background: linear-gradient(135deg, #16a34a, #22c55e); border-color: #22c55e; color: #fff; }
+    .btn-danger { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.38); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.24); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 11px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-head h2 { font-size: 15px; font-weight: 700; }
+
+    input[type="text"], input[type="password"], input[type="number"], textarea, select {
+      width: 100%;
+      background: #0c111c;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      font-family: inherit;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 58px; }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .dot-up { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .dot-down { background: var(--red); box-shadow: 0 0 6px var(--red); }
+
+    .badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .b-crit { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .b-warn { background: rgba(234, 179, 8, 0.16); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.35); }
+    .b-info { background: rgba(59, 130, 246, 0.16); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35); }
+    .b-ok   { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+    .b-sys  { background: rgba(148, 163, 184, 0.14); color: #94a3b8; }
+    .b-cust { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; }
+
+    /* ==================== VIEW 1: VM GROUPS TREE ==================== */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.75fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) { .split-grid { grid-template-columns: 1fr; } }
+
+    .tree-group {
+      background: #0d121e;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      overflow: hidden;
+      transition: border-color 0.14s, background 0.14s;
+    }
+    .tree-group.selected-group { border-color: var(--accent); }
+    .tree-group.drag-over {
+      border-color: var(--green);
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.28);
+      background: #0e1d17;
+    }
+    .tree-group-hdr {
+      padding: 11px 14px;
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      flex-wrap: wrap;
+    }
+    .tree-group-left { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 13.5px; }
+    .tree-children { padding: 8px 12px 10px 24px; border-top: 1px solid rgba(255,255,255,0.04); }
+    .tree-vm {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 11px;
+      margin: 5px 0;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: grab;
+      flex-wrap: wrap;
+    }
+    .tree-vm:hover { border-color: var(--accent); }
+    .tree-vm.dragging { opacity: 0.45; border-style: dashed; }
+    .tree-vm-left { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .tree-vm-right { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .m-chip {
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #0b0f17;
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+    }
+    .move-sel { width: auto !important; padding: 4px 8px !important; font-size: 12px !important; }
+    .empty-drop {
+      padding: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    /* 100+ VM Scale Toolbar & Bulk Action Bar */
+    .tree-toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .tree-toolbar .search-inp {
+      flex: 1;
+      min-width: 190px;
+    }
+    .bulk-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      border-radius: 9px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      flex-wrap: wrap;
+    }
+    .bulk-bar.show { display: flex; }
+    .vm-chk {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .show-more-btn {
+      width: 100%;
+      margin-top: 6px;
+      padding: 6px;
+      font-size: 12px;
+      justify-content: center;
+      background: #0b0f17;
+    }
+
+    /* ==================== VIEW 2: ALERT BUILDER ==================== */
+    .builder-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1060px) { .builder-grid { grid-template-columns: 1fr; } }
+
+    .step { margin-bottom: 18px; }
+    .step-lbl {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .step-n {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: var(--accent); color: #fff;
+      font-size: 11px; font-weight: 700;
+      display: inline-grid; place-items: center;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 7px; }
+    .pill {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill:hover { border-color: var(--border-hover); }
+    .pill.selected { border-color: var(--accent); background: var(--accent-soft); color: #93c5fd; }
+    .pill.sev-critical.selected { border-color: var(--red); background: rgba(239,68,68,0.18); color: #fca5a5; }
+    .pill.sev-warning.selected  { border-color: var(--yellow); background: rgba(234,179,8,0.18); color: #fde047; }
+
+    .picker-box {
+      margin-top: 9px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding: 9px;
+      border-radius: 9px;
+      background: #0c111c;
+      border: 1px solid var(--border);
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .vm-chip {
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .vm-chip.selected { border-color: var(--green); background: rgba(34,197,94,0.14); color: #86efac; }
+
+    .thresh-box {
+      background: #0c111c;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px 14px;
+      margin-top: 9px;
+    }
+    .thresh-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+    .thresh-num { display: flex; align-items: center; gap: 6px; }
+    .thresh-num input { width: 92px; font-size: 17px; font-weight: 700; text-align: center; color: #60a5fa; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .presets { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; align-items: center; }
+    .preset-btn {
+      font-size: 11px; padding: 2px 8px; border-radius: 5px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); cursor: pointer;
+    }
+    .preset-btn:hover { color: var(--text); border-color: var(--accent); }
+
+    .form-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    @media (max-width: 640px) { .form-2 { grid-template-columns: 1fr; } }
+    .fld label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+
+    /* Telegram Live Preview */
+    .tg-shell { background: #0e1621; border: 1px solid #1f2d3d; border-radius: 12px; padding: 14px; }
+    .tg-hdr { display: flex; align-items: center; gap: 9px; padding-bottom: 10px; border-bottom: 1px solid #1e2c3a; margin-bottom: 12px; }
+    .tg-av { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg,#229ed9,#1b7db5); display: grid; place-items: center; font-size: 16px; }
+    .tg-bubble { background: #182533; border-radius: 10px; overflow: hidden; border: 1px solid #233548; }
+    .tg-chart { background: #11161f; padding: 10px 12px; border-bottom: 1px solid #233548; }
+    .tg-msg { padding: 12px; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+    .tg-msg code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; color: #7dd3fc; font-size: 11.5px; }
+    .tg-link { color: #5eb5f7; text-decoration: underline; }
+
+    details.promql-details { margin-top: 12px; font-size: 12px; color: var(--muted); }
+    details.promql-details summary { cursor: pointer; user-select: none; }
+    .promql-code {
+      margin-top: 6px; padding: 8px 10px; border-radius: 7px;
+      background: #090d14; border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #a5f3fc;
+      word-break: break-all;
+    }
+
+    /* ==================== VIEW 3: RULES TABLE ==================== */
+    .filter-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; background: #0c111c; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    /* ==================== VIEW 4: CLIENT ONBOARDING ==================== */
+    .cmd-card { background: #0c111c; border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-top: 14px; }
+    .cmd-pre {
+      background: #070a10; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px; color: #86efac; word-break: break-all; margin: 8px 0 10px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; right: 20px;
+      padding: 11px 16px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      background: #1e293b; border: 1px solid var(--border-hover); color: #fff;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      transform: translateY(100px); opacity: 0; transition: all 0.2s ease; z-index: 100;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.ok { border-color: var(--green); background: #0d2a1b; color: #86efac; }
+    .toast.err { border-color: var(--red); background: #2d1115; color: #fca5a5; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== LEFT SIDEBAR ==================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">🛡️</div>
+      <div>
+        <div class="brand-name">VM Monitor</div>
+        <div class="brand-sub" id="companyNameSide">Enterprise Infrastructure</div>
+      </div>
+    </div>
+
+    <div class="nav-group-label">Boshqaruv</div>
+    <nav class="nav-list">
+      <button type="button" class="nav-item active" id="nav-groups" onclick="openView('groups')">
+        <span class="nav-item-left">🌳 VM Guruhlar</span>
+        <span class="nav-badge" id="badgeVms">0</span>
+      </button>
+      <button type="button" class="nav-item" id="nav-builder" onclick="openView('builder')">
+        <span class="nav-item-left">🔔 Alert Yaratish</span>
+      </button>
+      <button type="button" class="nav-item" id="nav-rules" onclick="openView('rules')">
+        <span class="nav-item-left">📋 Faol Alertlar</span>
+        <span class="nav-badge" id="badgeRules">0</span>
+      </button>
+      <button type="button" class="nav-item" id="nav-onboard" onclick="openView('onboard')">
+        <span class="nav-item-left">🚀 Client Qo'shish</span>
+      </button>
+      <button type="button" class="nav-item" id="nav-bot" onclick="openView('bot')">
+        <span class="nav-item-left">🤖 Bot Sozlamalari</span>
+        <span class="dot dot-down" id="navBotDot" title="Telegram Bot holati"></span>
+      </button>
+    </nav>
+
+    <div class="nav-group-label">Grafana</div>
+    <nav class="nav-list">
+      <a class="nav-item" id="linkOverview" href="#" target="_blank">
+        <span class="nav-item-left">🖥️ Fleet Overview</span>
+        <span style="font-size:11px;">↗</span>
+      </a>
+      <a class="nav-item" id="linkLinuxDash" href="#" target="_blank">
+        <span class="nav-item-left">🐧 Linux Dashboard</span>
+        <span style="font-size:11px;">↗</span>
+      </a>
+      <a class="nav-item" id="linkWindowsDash" href="#" target="_blank">
+        <span class="nav-item-left">🪟 Windows Dashboard</span>
+        <span style="font-size:11px;">↗</span>
+      </a>
+      <a class="nav-item" id="linkGrafanaAlerts" href="#" target="_blank">
+        <span class="nav-item-left">⚡ Grafana Alerting</span>
+        <span style="font-size:11px;">↗</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="fleet-pill">
+        <span style="display:flex; align-items:center; gap:7px;">
+          <span class="dot dot-up"></span>
+          <span id="sidebarOnlineText">Yuklanmoqda...</span>
+        </span>
+        <button type="button" class="btn btn-sm" style="padding:3px 7px;" title="Yangilash" onclick="refreshAll()">🔄</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <div class="workspace">
+    <header class="page-header">
+      <div>
+        <h1 id="pageTitle">VM Guruhlar (Prometheus Tree)</h1>
+        <p id="pageDesc">VM larni guruhlar orasida Drag &amp; Drop yoki ro'yxat orqali ko'chiring — Grafana alert qoidalari avtomatik qo'llanadi.</p>
+      </div>
+      <div class="header-actions" id="headerActions"></div>
+    </header>
+
+    <div class="page-body">
+
+      <!-- ========== VIEW 1: VM GROUPS TREE (DEFAULT MAIN PAGE) ========== -->
+      <section id="view-groups" class="view active">
+        <div class="split-grid">
+          <div class="card">
+            <div class="card-head">
+              <h2>📁 Guruhlar va Serverlar Daraxti</h2>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <span class="badge b-info" id="treeStats">0 guruh / 0 VM</span>
+                <button type="button" class="btn btn-sm" title="Hammasini ochish" onclick="expandAllGroups(true)">⊞ Ochish</button>
+                <button type="button" class="btn btn-sm" title="Hammasini yig'ish" onclick="expandAllGroups(false)">⊟ Yig'ish</button>
+              </div>
+            </div>
+
+            <!-- 100+ VM Search & Filter Bar -->
+            <div class="tree-toolbar">
+              <input type="text" class="search-inp" id="treeSearchInput" placeholder="🔍 Hostname, IP yoki guruh qidirish (100+ VM)..." oninput="state.treeQuery=this.value.trim().toLowerCase(); renderTree()" />
+              <select style="width:auto;" id="treeOsFilter" onchange="state.treeOs=this.value; renderTree()">
+                <option value="all">All OS</option>
+                <option value="linux">🐧 Linux</option>
+                <option value="windows">🪟 Windows</option>
+              </select>
+              <select style="width:auto;" id="treeStatusFilter" onchange="state.treeStatus=this.value; renderTree()">
+                <option value="all">All Status</option>
+                <option value="up">🟢 UP</option>
+                <option value="down">🔴 DOWN</option>
+              </select>
+            </div>
+
+            <!-- Bulk Move Action Bar (appears when VMs are checked) -->
+            <div class="bulk-bar" id="bulkBar">
+              <strong style="font-size:13px; color:#93c5fd;">☑ <span id="bulkCount">0</span> ta VM tanlandi</strong>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <select id="bulkTargetGroup" style="width:auto; min-width:150px;"></select>
+                <button type="button" class="btn btn-sm btn-primary" onclick="executeBulkMove()">📦 Hammasini ko'chirish</button>
+                <button type="button" class="btn btn-sm" onclick="clearSelection()">✖ Bekor</button>
+              </div>
+            </div>
+
+            <div id="treeContainer">
+              <div style="text-align:center; color:var(--muted); padding:28px;">Yuklanmoqda...</div>
+            </div>
+          </div>
+
+          <div class="card" style="position: sticky; top: 86px;">
+            <div class="card-head">
+              <h2>➕ Yangi Guruh</h2>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="newGroupInput" placeholder="Masalan: DATABASE, PAYMENT, AD" onkeydown="if(event.key==='Enter') createNewGroup()" />
+              <button type="button" class="btn btn-primary" onclick="createNewGroup()">Qo'shish</button>
+            </div>
+
+            <div id="selGroupBox" style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border); display:none;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <strong style="font-size:15px;">🏷️ <span id="selGrpName">GENERAL</span></strong>
+                <span class="badge b-sys" id="selGrpCount">0 VM</span>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;">
+                <button type="button" class="btn btn-primary" style="justify-content:center;" onclick="openAlertForGroup(state.selectedTreeGroup)">🔔 Shu guruhga Alert yaratish</button>
+                <button type="button" class="btn" style="justify-content:center;" onclick="openOnboardForGroup(state.selectedTreeGroup)">🚀 Shu guruhga yangi VM ulash</button>
+                <div style="display:flex; gap:8px;" id="selGrpEditBtns">
+                  <button type="button" class="btn btn-sm" style="flex:1; justify-content:center;" onclick="renameSelectedGroup()">✏️ Nomini o'zgartirish</button>
+                  <button type="button" class="btn btn-sm btn-danger" style="flex:1; justify-content:center;" onclick="deleteSelectedGroup()">🗑️ O'chirish</button>
+                </div>
+              </div>
+
+              <div style="font-size:12px; color:var(--muted); font-weight:700; margin-bottom:6px;">
+                Biriktirilgan Grafana Alert qoidalari:
+              </div>
+              <div id="selGrpRules" style="font-size:12.5px; color:var(--muted);">—</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== VIEW 2: CUSTOM ALERT BUILDER ========== -->
+      <section id="view-builder" class="view">
+        <div class="builder-grid">
+          <div class="card">
+            <div class="card-head">
+              <h2 id="builderHeading">🛠️ Yangi Alert Qoidasi</h2>
+              <button type="button" class="btn btn-sm" id="cancelEditBtn" style="display:none;" onclick="resetForm()">✖ Bekor qilish</button>
+            </div>
+
+            <div class="step">
+              <div class="step-lbl"><span class="step-n">1</span> Qaysi VM yoki Guruh kuzatilsin?</div>
+              <div class="pill-row" id="scopeTypePills">
+                <button type="button" class="pill selected" data-scope="all" onclick="setScopeType('all')">🌐 Barcha VM lar</button>
+                <button type="button" class="pill" data-scope="project" onclick="setScopeType('project')">🏷️ VM Guruh</button>
+                <button type="button" class="pill" data-scope="host" onclick="setScopeType('host')">🖥️ Aniq VM</button>
+                <span style="width:1px; background:var(--border); margin:0 4px;"></span>
+                <button type="button" class="pill selected" data-os="all" onclick="setOsFilter('all')">All OS</button>
+                <button type="button" class="pill" data-os="linux" onclick="setOsFilter('linux')">🐧 Linux</button>
+                <button type="button" class="pill" data-os="windows" onclick="setOsFilter('windows')">🪟 Windows</button>
+              </div>
+              <div id="targetPickerWrap" style="display:none;">
+                <input type="text" id="pickerSearchInput" style="margin-top:8px;" placeholder="🔍 100+ VM/guruh ichidan qidirish..." oninput="state.pickerQuery=this.value.trim().toLowerCase(); renderPicker()" />
+                <div class="picker-box" id="targetPicker"></div>
+              </div>
+            </div>
+
+            <div class="step">
+              <div class="step-lbl"><span class="step-n">2</span> Metrika va Chegara</div>
+              <div class="pill-row" id="metricPills">
+                <button type="button" class="pill selected" data-metric="cpu" onclick="setMetric('cpu')">🔥 CPU (%)</button>
+                <button type="button" class="pill" data-metric="ram" onclick="setMetric('ram')">🧠 RAM (%)</button>
+                <button type="button" class="pill" data-metric="disk" onclick="setMetric('disk')">💾 Disk (%)</button>
+                <button type="button" class="pill" data-metric="network" onclick="setMetric('network')">🌐 Network</button>
+                <button type="button" class="pill" data-metric="process" onclick="setMetric('process')">⚙️ Processes</button>
+                <button type="button" class="pill" data-metric="status" onclick="setMetric('status')">🚨 DOWN</button>
+              </div>
+
+              <div class="thresh-box" id="threshBox">
+                <div class="thresh-top">
+                  <div class="pill-row" id="opPills">
+                    <button type="button" class="pill selected" data-op="gt" onclick="setOperator('gt')">Katta (&gt;)</button>
+                    <button type="button" class="pill" data-op="lt" onclick="setOperator('lt')">Kichik (&lt;)</button>
+                  </div>
+                  <div class="thresh-num">
+                    <input type="number" id="threshInput" value="90" min="0" max="100000" oninput="onThresholdInput(this.value)" />
+                    <span id="threshUnit" style="font-weight:700; color:var(--muted);">%</span>
+                  </div>
+                </div>
+                <input type="range" id="threshSlider" min="10" max="100" value="90" oninput="onThresholdInput(this.value)" />
+                <div class="presets" id="quickPresets"></div>
+              </div>
+            </div>
+
+            <div class="step">
+              <div class="step-lbl"><span class="step-n">3</span> Kutish vaqti va Daraja</div>
+              <div class="form-2">
+                <div class="pill-row" id="durPills">
+                  <button type="button" class="pill" data-dur="0s" onclick="setDuration('0s')">0s (Darhol)</button>
+                  <button type="button" class="pill selected" data-dur="15s" onclick="setDuration('15s')">15s</button>
+                  <button type="button" class="pill" data-dur="30s" onclick="setDuration('30s')">30s</button>
+                  <button type="button" class="pill" data-dur="1m" onclick="setDuration('1m')">1m</button>
+                  <button type="button" class="pill" data-dur="5m" onclick="setDuration('5m')">5m</button>
+                </div>
+                <div class="pill-row" id="sevPills">
+                  <button type="button" class="pill sev-critical selected" data-sev="critical" onclick="setSeverity('critical')">🔥 CRITICAL</button>
+                  <button type="button" class="pill sev-warning" data-sev="warning" onclick="setSeverity('warning')">⚠️ WARNING</button>
+                  <button type="button" class="pill" data-sev="info" onclick="setSeverity('info')">ℹ️ INFO</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="step" style="margin-bottom:0;">
+              <div class="step-lbl"><span class="step-n">4</span> Telegram Xabari</div>
+              <div class="form-2">
+                <div class="fld">
+                  <label>Alert Nomi</label>
+                  <input type="text" id="titleInput" oninput="state.titleManual=true; updatePreview()" />
+                </div>
+                <div class="fld">
+                  <label>Maxsus Chat ID (ixtiyoriy)</label>
+                  <input type="text" id="chatIdInput" placeholder="Default guruh" oninput="updatePreview()" />
+                </div>
+              </div>
+              <div class="fld" style="margin-top:8px;">
+                <label>Qisqacha Xabar (Summary)</label>
+                <input type="text" id="summaryInput" oninput="state.summaryManual=true; updatePreview()" />
+              </div>
+              <div class="fld" style="margin-top:8px;">
+                <label>Qo'shimcha Tafsilot (ixtiyoriy)</label>
+                <textarea id="descInput" oninput="updatePreview()"></textarea>
+              </div>
+              <div style="display:flex; gap:9px; margin-top:15px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" id="saveRuleBtn" onclick="saveRule()">💾 Grafanada Saqlash</button>
+                <button type="button" class="btn btn-success" id="testRuleBtn" onclick="testRule()">📨 Telegramga Test</button>
+                <button type="button" class="btn" onclick="resetForm()">↺ Tozalash</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="position: sticky; top: 86px;">
+            <div class="card-head">
+              <h2>📱 Telegram Preview</h2>
+              <span class="badge b-cust">Live</span>
+            </div>
+            <div class="tg-shell">
+              <div class="tg-hdr">
+                <div class="tg-av">🤖</div>
+                <div>
+                  <div style="font-weight:700; font-size:13.5px;">Monitoring Alert Bot</div>
+                  <div style="font-size:11px; color:#7fa3c4;" id="previewChatTarget">Default Group</div>
+                </div>
+              </div>
+              <div class="tg-bubble">
+                <div class="tg-chart">
+                  <div style="font-size:11px; color:#94a3b8; margin-bottom:6px; display:flex; justify-content:space-between;">
+                    <span id="previewPanelTitle">CPU &amp; Memory History (%)</span>
+                    <span style="color:#f87171;">● Limit</span>
+                  </div>
+                  <svg style="width:100%; height:64px; display:block;" viewBox="0 0 320 64" preserveAspectRatio="none">
+                    <line x1="0" y1="18" x2="320" y2="18" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="4 3" />
+                    <path d="M0 52 Q55 46, 110 40 T220 14 T320 10 L320 64 L0 64 Z" fill="rgba(59,130,246,0.18)" />
+                    <path d="M0 52 Q55 46, 110 40 T220 14 T320 10" fill="none" stroke="#3b82f6" stroke-width="2" />
+                  </svg>
+                </div>
+                <div class="tg-msg" id="tgPreviewBody"></div>
+              </div>
+            </div>
+            <details class="promql-details">
+              <summary>PromQL ifodasini ko'rish</summary>
+              <div class="promql-code" id="promqlPreview"></div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== VIEW 3: ACTIVE ALERT RULES TABLE ========== -->
+      <section id="view-rules" class="view">
+        <div class="card">
+          <div class="filter-bar">
+            <div class="pill-row" id="rulesFilterPills">
+              <button type="button" class="pill selected" data-rf="all" onclick="setRulesFilter('all')">Barchasi</button>
+              <button type="button" class="pill" data-rf="custom" onclick="setRulesFilter('custom')">Custom qoidalar</button>
+              <button type="button" class="pill" data-rf="system" onclick="setRulesFilter('system')">Tizim qoidalari</button>
+              <button type="button" class="pill" data-rf="firing" onclick="setRulesFilter('firing')">🔴 Firing</button>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="text" style="width:230px;" placeholder="🔍 Qoida qidirish..." oninput="state.rulesQuery=this.value.trim().toLowerCase(); renderRulesTable()" />
+              <button type="button" class="btn btn-primary btn-sm" onclick="resetForm(); openView('builder')">➕ Yangi Alert</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Holat</th>
+                  <th>Alert Nomi</th>
+                  <th>Turi</th>
+                  <th>Daraja</th>
+                  <th>Chegara / Vaqt</th>
+                  <th>Amallar</th>
+                </tr>
+              </thead>
+              <tbody id="rulesTableBody">
+                <tr><td colspan="6" style="text-align:center; color:var(--muted); padding:24px;">Yuklanmoqda...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== VIEW 4: 1-COMMAND CLIENT ONBOARDING ========== -->
+      <section id="view-onboard" class="view">
+        <div class="card" style="max-width: 920px;">
+          <div class="card-head">
+            <h2>🚀 Yangi Linux yoki Windows VM ni 1 buyruq bilan ulash</h2>
+            <span class="badge b-ok">Offline LAN Kesh Tayyor</span>
+          </div>
+          <div class="form-2" style="grid-template-columns: 1fr 1fr 1fr;">
+            <div class="fld">
+              <label>Qaysi guruhga tushsin (Project)</label>
+              <select id="onboardGroupSelect" onchange="loadOnboardCommands()"></select>
+            </div>
+            <div class="fld">
+              <label>Muhit (Environment)</label>
+              <select id="onboardEnvSelect" onchange="loadOnboardCommands()">
+                <option value="prod">prod</option>
+                <option value="stage">stage</option>
+                <option value="dev">dev</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label>Maxsus Host nomi (ixtiyoriy)</label>
+              <input type="text" id="onboardHostInput" placeholder="Avtomatik hostname" oninput="loadOnboardCommands()" />
+            </div>
+          </div>
+
+          <div class="cmd-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>🐧 Linux VM (Ubuntu / Debian / Rocky / Alma / CentOS)</strong>
+              <button type="button" class="btn btn-sm btn-primary" onclick="copyEl('onboardLinuxCmd')">📋 Nusxalash</button>
+            </div>
+            <div class="cmd-pre" id="onboardLinuxCmd">Yuklanmoqda...</div>
+            <div style="font-size:12px; color:var(--muted);">node_exporter (:9100) ni lokal keshdan o'rnatadi, firewall ochadi va Prometheusga avtomatik qo'shadi.</div>
+          </div>
+
+          <div class="cmd-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>🪟 Windows VM (Administrator PowerShell — internetsiz ham ishlaydi)</strong>
+              <button type="button" class="btn btn-sm btn-primary" onclick="copyEl('onboardWinCmd')">📋 Nusxalash</button>
+            </div>
+            <div class="cmd-pre" id="onboardWinCmd">Yuklanmoqda...</div>
+            <div style="font-size:12px; color:var(--muted);">windows_exporter (:9182) ni lokal Prometheus keshidan o'rnatadi, Firewall ochadi va avtomatik ro'yxatdan o'tkazadi.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== VIEW 5: TELEGRAM BOT & BRANDING SETTINGS ========== -->
+      <section id="view-bot" class="view">
+        <div class="split-grid" style="grid-template-columns: 1.35fr 1fr;">
+          <div class="card">
+            <div class="card-head">
+              <h2>🤖 Telegram Bot Ulanishi</h2>
+              <span class="badge b-warn" id="botStatusBadge">Tekshirilmoqda...</span>
+            </div>
+
+            <div class="fld" style="margin-bottom:14px;">
+              <label>Telegram Bot Token (@BotFather dan olingan)</label>
+              <div style="display:flex; gap:8px;">
+                <input type="password" id="botTokenInput" placeholder="Yangi token kiriting (bo'sh qolsa joriy token saqlanadi)" autocomplete="off" />
+                <button type="button" class="btn btn-sm" onclick="toggleTokenVis()" id="toggleTokBtn" title="Ko'rsatish / Yashirish">👁️</button>
+              </div>
+              <div style="font-size:11.5px; color:var(--muted); margin-top:5px;" id="currentTokenHint">Hozirgi token: —</div>
+            </div>
+
+            <div class="fld" style="margin-bottom:14px;">
+              <label>Telegram Chat ID (Guruh / Kanal / Shaxsiy ID)</label>
+              <div style="display:flex; gap:8px;">
+                <input type="text" id="botChatIdInput" placeholder="Masalan: -1001234567890" />
+                <button type="button" class="btn btn-sm" id="discoverChatsBtn" onclick="discoverTelegramChats()">🔍 Guruhlarni topish</button>
+              </div>
+              <div id="discoveredChatsBox" style="display:none; margin-top:9px; padding:10px; border-radius:9px; background:#0c111c; border:1px solid var(--border);"></div>
+            </div>
+
+            <div class="fld" style="margin-bottom:16px;">
+              <label>Topic / Thread ID (ixtiyoriy — faqat Forum Superguruh bo'limi uchun)</label>
+              <input type="text" id="botThreadIdInput" placeholder="Oddiy guruh uchun bo'sh qoldiring" />
+            </div>
+
+            <div style="display:flex; gap:9px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" id="saveBotBtn" onclick="saveBotSettings()">💾 Saqlash va Faollashtirish</button>
+              <button type="button" class="btn btn-success" id="testBotBtn" onclick="testTelegramBot()">📨 Test Xabar Yuborish</button>
+            </div>
+            <div style="font-size:12px; color:var(--muted); margin-top:12px;">
+              ⚡ O'zgarishlar darhol ishga tushadi (servisni restart qilish shart emas) va serverda avtomatik saqlanadi.
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>🏢 Korporativ Brending &amp; Til</h2>
+            </div>
+
+            <div class="fld" style="margin-bottom:14px;">
+              <label>Kompaniya / Loyiha Nomi (Alert sarlavhasida chiqadi)</label>
+              <input type="text" id="companyNameInput" placeholder="Enterprise Infrastructure" />
+            </div>
+
+            <div class="fld" style="margin-bottom:14px;">
+              <label>Telegram Alert Tili</label>
+              <div class="pill-row" id="langPills">
+                <button type="button" class="pill selected" data-lang="uz" onclick="setAlertLang('uz')">🇺🇿 O'zbekcha</button>
+                <button type="button" class="pill" data-lang="en" onclick="setAlertLang('en')">🇬🇧 English</button>
+                <button type="button" class="pill" data-lang="ru" onclick="setAlertLang('ru')">🇷🇺 Русский</button>
+              </div>
+            </div>
+
+            <div class="fld" style="margin-bottom:16px;">
+              <label>Vaqt Zonasi (Timezone)</label>
+              <select id="timezoneSelect">
+                <option value="Asia/Tashkent">Asia/Tashkent (UTC+5)</option>
+                <option value="UTC">UTC (UTC+0)</option>
+                <option value="Europe/Moscow">Europe/Moscow (UTC+3)</option>
+                <option value="Asia/Almaty">Asia/Almaty (UTC+5)</option>
+                <option value="Europe/London">Europe/London</option>
+                <option value="America/New_York">America/New_York</option>
+              </select>
+            </div>
+
+            <button type="button" class="btn btn-primary" style="width:100%; justify-content:center;" onclick="saveBotSettings()">💾 Brending va Tilni Saqlash</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const VIEW_META = {
+      groups:  { title: "VM Guruhlar (Prometheus Tree)", desc: "VM larni guruhlar orasida Drag & Drop yoki ro'yxat orqali ko'chiring — Grafana alert qoidalari avtomatik qo'llanadi." },
+      builder: { title: "Custom Alert Yaratish", desc: "VM yoki guruhni tanlang, metrika va chegara qiymatini kiriting va Grafanada alert yarating." },
+      rules:   { title: "Faol Grafana Alert Qoidalari", desc: "Tizimdagi barcha standart va admin yaratgan alert qoidalarini boshqaring." },
+      onboard: { title: "Yangi Client Qo'shish (1-Buyruq CLI)", desc: "Ixtiyoriy Linux yoki Windows serverda 1 qatorli buyruqni tering — u Prometheusga o'zi ulanadi." },
+      bot:     { title: "Telegram Bot va Brending Sozlamalari", desc: "Kodga tegmasdan Telegram Bot Token, guruh Chat ID, kompaniya nomi va tilni shu yerdan sozlang." }
+    };
+
+    const METRICS = {
+      cpu:     { label: "CPU",       expr: "vm:cpu_usage_percent",    unit: "%",    min: 10, max: 100,  step: 1,  presets: [70, 80, 85, 90, 95], panel: "CPU & Memory Utilization History (%)" },
+      ram:     { label: "RAM",       expr: "vm:memory_usage_percent", unit: "%",    min: 10, max: 100,  step: 1,  presets: [75, 80, 85, 90, 95], panel: "CPU & Memory Utilization History (%)" },
+      disk:    { label: "Disk",      expr: "vm:disk_usage_percent",   unit: "%",    min: 20, max: 99,   step: 1,  presets: [75, 80, 85, 90, 95], panel: "Filesystem Space & Disk (%)" },
+      network: { label: "Network",   expr: "vm:network_total_bps",    unit: "Mbps", min: 10, max: 2000, step: 10, presets: [100, 300, 500, 800, 1000], panel: "Network Traffic (In / Out)" },
+      process: { label: "Processes", expr: "vm:processes_count",      unit: "ta",   min: 50, max: 5000, step: 50, presets: [300, 500, 800, 1000, 2000], panel: "Processes Count" },
+      status:  { label: "Host DOWN", expr: "vm:up",                   unit: "",     min: 0,  max: 1,    step: 1,  presets: [], panel: "Status (Up / Down)" }
+    };
+
+    const state = {
+      view: "groups",
+      editingUid: null,
+      activeTpl: "cpu90",
+      scopeType: "all",
+      scopeValue: "",
+      osFilter: "all",
+      metric: "cpu",
+      operator: "gt",
+      threshold: 90,
+      duration: "1m",
+      severity: "critical",
+      titleManual: false,
+      summaryManual: false,
+      rulesFilter: "all",
+      rulesQuery: "",
+      pickerQuery: "",
+      treeQuery: "",
+      treeOs: "all",
+      treeStatus: "all",
+      selectedVms: new Set(),
+      expandedLimits: {},
+      autoCollapsedOnce: false,
+      inventory: { hosts: [], projects: [], company: "Enterprise Infrastructure", grafana_public_url: "", default_chat_id: "" },
+      tree: { groups: [], total_groups: 0, total_vms: 0 },
+      rules: [],
+      selectedTreeGroup: null,
+      collapsed: {},
+      alertLang: "uz"
+    };
+
+    function esc(s) { return String(s || "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+    function toast(msg, type = "ok") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `toast show ${type}`;
+      setTimeout(() => el.classList.remove("show"), 3500);
+    }
+    function copyEl(id) {
+      navigator.clipboard.writeText(document.getElementById(id).textContent).then(() => toast("📋 Buyruq nusxalandi!", "ok"));
+    }
+
+    function openView(name) {
+      state.view = name;
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-item[id^='nav-']").forEach(n => n.classList.remove("active"));
+      document.getElementById(`view-${name}`).classList.add("active");
+      document.getElementById(`nav-${name}`).classList.add("active");
+      document.getElementById("pageTitle").textContent = VIEW_META[name].title;
+      document.getElementById("pageDesc").textContent = VIEW_META[name].desc;
+      if (name === "groups") loadTree();
+      if (name === "rules") loadRules();
+      if (name === "onboard") syncOnboardSelect();
+      if (name === "bot") loadBotSettings();
+    }
+
+    /* ==================== TREE VIEW ==================== */
+    async function loadTree() {
+      try {
+        const res = await fetch("/api/builder/tree");
+        const data = await res.json();
+        state.tree = data;
+        document.getElementById("treeStats").textContent = `${data.total_groups} guruh / ${data.total_vms} VM`;
+        document.getElementById("badgeVms").textContent = data.total_vms;
+        const upCount = (data.groups || []).reduce((a, g) => a + g.up_count, 0);
+        document.getElementById("sidebarOnlineText").textContent = `${upCount}/${data.total_vms} VM Online`;
+        // Auto-collapse large fleets (> 25 VMs) on initial load so 100+ VMs open cleanly
+        if (!state.autoCollapsedOnce && data.total_vms > 25) {
+          state.autoCollapsedOnce = true;
+          (data.groups || []).forEach(g => { state.collapsed[g.name] = true; });
+        }
+        updateBulkBar();
+        renderTree();
+        if (!state.selectedTreeGroup && data.groups.length) selectTreeGroup(data.groups[0].name);
+        else if (state.selectedTreeGroup) selectTreeGroup(state.selectedTreeGroup);
+      } catch (e) {
+        document.getElementById("treeContainer").innerHTML = `<div style="color:#f87171;">Xato: ${esc(e.message)}</div>`;
+      }
+    }
+
+    function expandAllGroups(expand) {
+      (state.tree.groups || []).forEach(g => { state.collapsed[g.name] = !expand; });
+      renderTree();
+    }
+
+    function toggleVmCheck(host, checked) {
+      if (checked) state.selectedVms.add(host);
+      else state.selectedVms.delete(host);
+      updateBulkBar();
+    }
+
+    function toggleGroupCheck(groupName, checked) {
+      const g = (state.tree.groups || []).find(x => x.name === groupName);
+      if (!g) return;
+      g.vms.forEach(v => {
+        if (checked) state.selectedVms.add(v.host);
+        else state.selectedVms.delete(v.host);
+      });
+      updateBulkBar();
+      renderTree();
+    }
+
+    function clearSelection() {
+      state.selectedVms.clear();
+      updateBulkBar();
+      renderTree();
+    }
+
+    function updateBulkBar() {
+      const bar = document.getElementById("bulkBar");
+      const cnt = state.selectedVms.size;
+      document.getElementById("bulkCount").textContent = cnt;
+      bar.classList.toggle("show", cnt > 0);
+      const sel = document.getElementById("bulkTargetGroup");
+      const cur = sel.value;
+      const names = (state.tree.groups || []).map(g => g.name);
+      sel.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+      if (cur && names.includes(cur)) sel.value = cur;
+    }
+
+    async function executeBulkMove() {
+      const hosts = Array.from(state.selectedVms);
+      const target_group = document.getElementById("bulkTargetGroup").value;
+      if (!hosts.length || !target_group) return;
+      try {
+        const r = await fetch("/api/builder/targets/bulk-move", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ hosts, target_group })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Ko'chirishda xato");
+        state.selectedVms.clear();
+        toast(`✅ ${d.count} ta VM → ${d.target_group} guruhiga ko'chirildi!`);
+        await Promise.all([loadTree(), loadInventory()]);
+      } catch (e) { toast("❌ " + e.message, "err"); }
+    }
+
+    function renderTree() {
+      const box = document.getElementById("treeContainer");
+      const groups = state.tree.groups || [];
+      if (!groups.length) { box.innerHTML = `<div class="empty-drop">Guruhlar yo'q.</div>`; return; }
+      const allNames = groups.map(g => g.name);
+      const q = state.treeQuery;
+      const filtering = !!(q || state.treeOs !== "all" || state.treeStatus !== "all");
+
+      const htmlParts = [];
+      for (const g of groups) {
+        const groupMatch = q && g.name.toLowerCase().includes(q);
+        const filteredVms = g.vms.filter(v => {
+          if (state.treeOs !== "all" && v.os !== state.treeOs) return false;
+          if (state.treeStatus === "up" && !v.up) return false;
+          if (state.treeStatus === "down" && v.up) return false;
+          if (q && !groupMatch) {
+            const hay = `${v.host} ${v.instance || ""} ${v.target || ""} ${g.name}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (filtering && !groupMatch && filteredVms.length === 0) continue;
+
+        const col = filtering ? false : !!state.collapsed[g.name];
+        const sel = state.selectedTreeGroup === g.name;
+        const limit = state.expandedLimits[g.name] || 25;
+        const visibleVms = filteredVms.slice(0, limit);
+        const hiddenCount = filteredVms.length - visibleVms.length;
+        const allChecked = filteredVms.length > 0 && filteredVms.every(v => state.selectedVms.has(v.host));
+
+        const rBadges = (g.group_rules || []).map(r =>
+          `<span class="badge ${r.firing ? "b-crit" : "b-info"}">🔔 ${esc(r.title.slice(0, 24))}</span>`
+        ).join("");
+
+        const vmsHtml = visibleVms.length
+          ? visibleVms.map(v => `
+              <div class="tree-vm" draggable="true"
+                   ondragstart="onVmDrag(event,'${esc(v.host)}','${esc(v.os)}')"
+                   ondragend="event.currentTarget.classList.remove('dragging')">
+                <div class="tree-vm-left">
+                  <input type="checkbox" class="vm-chk" ${state.selectedVms.has(v.host) ? "checked" : ""}
+                         onclick="event.stopPropagation()" onchange="toggleVmCheck('${esc(v.host)}', this.checked)" />
+                  <span style="color:var(--muted); cursor:grab;">⋮⋮</span>
+                  <span class="dot ${v.up ? "dot-up" : "dot-down"}"></span>
+                  <span>${v.os === "windows" ? "🪟" : "🐧"}</span>
+                  <strong>${esc(v.host)}</strong>
+                  <span style="color:var(--muted); font-size:11.5px;">${esc(v.instance || v.target || "")}</span>
+                </div>
+                <div class="tree-vm-right">
+                  ${v.cpu !== null ? `<span class="m-chip">CPU ${v.cpu}%</span>` : ""}
+                  ${v.ram !== null ? `<span class="m-chip">RAM ${v.ram}%</span>` : ""}
+                  ${v.disk !== null ? `<span class="m-chip">Disk ${v.disk}%</span>` : ""}
+                  <select class="move-sel" title="Ko'chirish" onchange="moveVm('${esc(v.host)}','${esc(v.os)}',this.value)">
+                    ${allNames.map(n => `<option value="${esc(n)}" ${n === g.name ? "selected" : ""}>${esc(n)}</option>`).join("")}
+                  </select>
+                </div>
+              </div>`).join("") +
+            (hiddenCount > 0
+              ? `<button type="button" class="btn show-more-btn" onclick="state.expandedLimits['${esc(g.name)}']=${limit + 50}; renderTree()">⬇ Yana ${hiddenCount} ta VM ni ko'rsatish</button>`
+              : "")
+          : `<div class="empty-drop">Bo'sh guruh — VM ni shu yerga tortib tashlang</div>`;
+
+        htmlParts.push(`
+          <div class="tree-group ${sel ? "selected-group" : ""}"
+               ondragover="event.preventDefault(); event.currentTarget.classList.add('drag-over')"
+               ondragleave="event.currentTarget.classList.remove('drag-over')"
+               ondrop="onGroupDrop(event,'${esc(g.name)}')">
+            <div class="tree-group-hdr" onclick="selectTreeGroup('${esc(g.name)}')">
+              <div class="tree-group-left">
+                ${filteredVms.length ? `<input type="checkbox" class="vm-chk" title="Guruhdagi barchasini tanlash" ${allChecked ? "checked" : ""} onclick="event.stopPropagation()" onchange="toggleGroupCheck('${esc(g.name)}', this.checked)" />` : ""}
+                <span onclick="event.stopPropagation(); state.collapsed['${esc(g.name)}']=!state.collapsed['${esc(g.name)}']; renderTree();">${col ? "▶" : "▼"}</span>
+                <span>📁 ${esc(g.name)}</span>
+                <span class="badge b-sys">${g.up_count}/${g.vm_count} UP</span>
+                ${rBadges}
+              </div>
+              <button type="button" class="btn btn-sm btn-primary" onclick="event.stopPropagation(); openAlertForGroup('${esc(g.name)}')">🔔 Alert</button>
+            </div>
+            ${col ? "" : `<div class="tree-children">${vmsHtml}</div>`}
+          </div>`);
+      }
+
+      box.innerHTML = htmlParts.length ? htmlParts.join("") : `<div class="empty-drop">Qidiruv bo'yicha VM topilmadi.</div>`;
+    }
+
+    function selectTreeGroup(name) {
+      state.selectedTreeGroup = name;
+      renderTree();
+      const g = (state.tree.groups || []).find(x => x.name === name);
+      const box = document.getElementById("selGroupBox");
+      if (!g) { box.style.display = "none"; return; }
+      box.style.display = "block";
+      document.getElementById("selGrpName").textContent = name;
+      document.getElementById("selGrpCount").textContent = `${g.vm_count} VM`;
+      document.getElementById("selGrpEditBtns").style.display = name === "GENERAL" ? "none" : "flex";
+      const rEl = document.getElementById("selGrpRules");
+      rEl.innerHTML = (g.group_rules && g.group_rules.length)
+        ? g.group_rules.map(r => `<div style="padding:6px 8px; background:#0c111c; border:1px solid var(--border); border-radius:7px; margin-bottom:5px;">🔔 <strong>${esc(r.title)}</strong></div>`).join("")
+        : `<span>Maxsus qoida biriktirilmagan (umumiy qoidalar ishlaydi).</span>`;
+    }
+
+    function onVmDrag(ev, host, os) {
+      ev.currentTarget.classList.add("dragging");
+      ev.dataTransfer.setData("text/plain", JSON.stringify({ host, os }));
+    }
+    async function onGroupDrop(ev, targetGroup) {
+      ev.preventDefault();
+      ev.currentTarget.classList.remove("drag-over");
+      try {
+        const d = JSON.parse(ev.dataTransfer.getData("text/plain"));
+        if (d?.host) await moveVm(d.host, d.os || "all", targetGroup);
+      } catch (e) {}
+    }
+    async function moveVm(host, os, target_group) {
+      try {
+        const r = await fetch("/api/builder/targets/move", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ host, os, target_group })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Ko'chirishda xato");
+        toast(`✅ ${host}: ${d.old_group} → ${d.new_group}`);
+        await Promise.all([loadTree(), loadInventory()]);
+      } catch (e) { toast("❌ " + e.message, "err"); loadTree(); }
+    }
+    async function createNewGroup() {
+      const inp = document.getElementById("newGroupInput");
+      const name = inp.value.trim();
+      if (!name) return toast("Guruh nomini kiriting!", "err");
+      try {
+        const r = await fetch("/api/builder/groups", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Xato");
+        inp.value = "";
+        toast(`✅ Guruh yaratildi: ${name}`);
+        await Promise.all([loadTree(), loadInventory()]);
+        selectTreeGroup(name);
+      } catch (e) { toast("❌ " + e.message, "err"); }
+    }
+    async function renameSelectedGroup() {
+      const old_name = state.selectedTreeGroup;
+      if (!old_name || old_name === "GENERAL") return;
+      const new_name = prompt(`"${old_name}" yangi nomi:`, old_name);
+      if (!new_name || new_name.trim() === old_name) return;
+      try {
+        const r = await fetch("/api/builder/groups/rename", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ old_name, new_name: new_name.trim() })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Xato");
+        state.selectedTreeGroup = d.new_name;
+        toast(`✅ Nom o'zgartirildi: ${d.new_name}`);
+        await Promise.all([loadTree(), loadInventory()]);
+      } catch (e) { toast("❌ " + e.message, "err"); }
+    }
+    async function deleteSelectedGroup() {
+      const name = state.selectedTreeGroup;
+      if (!name || name === "GENERAL") return;
+      if (!confirm(`"${name}" guruhini o'chirasizmi? (VM lar GENERAL ga o'tadi)`)) return;
+      try {
+        const r = await fetch("/api/builder/groups/delete", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, move_to: "GENERAL" })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Xato");
+        state.selectedTreeGroup = "GENERAL";
+        toast(`🗑️ "${name}" o'chirildi`);
+        await Promise.all([loadTree(), loadInventory()]);
+      } catch (e) { toast("❌ " + e.message, "err"); }
+    }
+    function openAlertForGroup(grp) {
+      resetForm();
+      openView("builder");
+      setScopeType("project");
+      selectScopeValue(grp);
+    }
+    function openOnboardForGroup(grp) {
+      openView("onboard");
+      setTimeout(() => {
+        const sel = document.getElementById("onboardGroupSelect");
+        if (sel && [...sel.options].some(o => o.value === grp)) {
+          sel.value = grp;
+          loadOnboardCommands();
+        }
+      }, 50);
+    }
+
+    /* ==================== ALERT BUILDER ==================== */
+    function initDefaultBuilder() {
+      state.titleManual = false;
+      state.summaryManual = false;
+      setMetric("cpu", false);
+      setOperator("gt", false);
+      onThresholdInput(90, false);
+      setDuration("15s", false);
+      setSeverity("critical", false);
+      document.getElementById("descInput").value = "";
+      autoTitle();
+      autoSummary();
+      updatePreview();
+    }
+    function markPills(cid, attr, val) {
+      document.querySelectorAll(`#${cid} .pill[${attr}]`).forEach(b => b.classList.toggle("selected", b.getAttribute(attr) === val));
+    }
+    function setScopeType(t) {
+      state.scopeType = t; state.scopeValue = ""; state.titleManual = false;
+      markPills("scopeTypePills", "data-scope", t);
+      renderPicker(); autoTitle(); updatePreview();
+    }
+    function setOsFilter(os) {
+      state.osFilter = os; state.titleManual = false;
+      markPills("scopeTypePills", "data-os", os);
+      renderPicker(); autoTitle(); updatePreview();
+    }
+    function renderPicker() {
+      const wrap = document.getElementById("targetPickerWrap");
+      const box = document.getElementById("targetPicker");
+      if (state.scopeType === "all") { wrap.style.display = "none"; return; }
+      wrap.style.display = "block";
+      const pq = state.pickerQuery;
+      if (state.scopeType === "project") {
+        const ps = (state.inventory.projects || []).filter(p => !pq || p.toLowerCase().includes(pq));
+        if (!ps.length) { box.innerHTML = `<span style="color:var(--muted); font-size:12px;">Guruh topilmadi.</span>`; return; }
+        if (!state.scopeValue || !(state.inventory.projects || []).includes(state.scopeValue)) state.scopeValue = ps[0];
+        box.innerHTML = ps.slice(0, 50).map(p => `<div class="vm-chip ${state.scopeValue === p ? "selected" : ""}" onclick="selectScopeValue('${esc(p)}')">🏷️ <strong>${esc(p)}</strong></div>`).join("");
+      } else {
+        const hs = (state.inventory.hosts || []).filter(h =>
+          (state.osFilter === "all" || h.os === state.osFilter) &&
+          (!pq || `${h.host} ${h.project} ${h.instance || ""}`.toLowerCase().includes(pq))
+        );
+        if (!hs.length) { box.innerHTML = `<span style="color:var(--muted); font-size:12px;">VM topilmadi.</span>`; return; }
+        if (!state.scopeValue || !(state.inventory.hosts || []).some(h => h.host === state.scopeValue)) state.scopeValue = hs[0].host;
+        box.innerHTML = hs.slice(0, 50).map(h => `<div class="vm-chip ${state.scopeValue === h.host ? "selected" : ""}" onclick="selectScopeValue('${esc(h.host)}')"><span class="dot ${h.up ? "dot-up" : "dot-down"}"></span>${h.os === "windows" ? "🪟" : "🐧"} <strong>${esc(h.host)}</strong> <span style="color:var(--muted); font-size:10.5px;">[${esc(h.project)}]</span></div>`).join("") +
+          (hs.length > 50 ? `<span style="font-size:11.5px; color:var(--muted); padding:4px;">+${hs.length - 50} ta yana (qidiruvdan foydalaning)</span>` : "");
+      }
+    }
+    function selectScopeValue(v) {
+      const prev = state.scopeValue;
+      state.scopeValue = v;
+      // Always sync Alert Nomi when switching VM/Group (or replace old [scope] prefix if custom)
+      const tInp = document.getElementById("titleInput");
+      if (state.titleManual && prev && tInp.value.includes(`[${prev}]`)) {
+        tInp.value = tInp.value.replace(`[${prev}]`, `[${v}]`);
+      } else {
+        state.titleManual = false;
+      }
+      renderPicker();
+      autoTitle();
+      autoSummary();
+      updatePreview();
+    }
+    function setMetric(mKey, upd = true) {
+      state.metric = mKey;
+      markPills("metricPills", "data-metric", mKey);
+      const m = METRICS[mKey];
+      const box = document.getElementById("threshBox");
+      if (mKey === "status") { box.style.display = "none"; state.operator = "lt"; state.threshold = 1; }
+      else {
+        box.style.display = "block";
+        const sl = document.getElementById("threshSlider");
+        sl.min = m.min; sl.max = m.max; sl.step = m.step;
+        document.getElementById("threshUnit").textContent = m.unit;
+        document.getElementById("quickPresets").innerHTML = `<span style="font-size:11px; color:var(--muted);">Tez:</span>` +
+          m.presets.map(v => `<button type="button" class="preset-btn" onclick="onThresholdInput(${v})">${v}${m.unit}</button>`).join("");
+        if (upd) onThresholdInput(m.presets[Math.floor(m.presets.length / 2)] || m.max, false);
+      }
+      if (upd) { autoTitle(); autoSummary(); updatePreview(); }
+    }
+    function setOperator(op, upd = true) { state.operator = op; markPills("opPills", "data-op", op); if (upd) { autoTitle(); autoSummary(); updatePreview(); } }
+    function onThresholdInput(v, upd = true) {
+      const n = parseFloat(v);
+      const prev = state.threshold;
+      if (!isNaN(n)) {
+        state.threshold = n;
+        document.getElementById("threshInput").value = n;
+        const sl = document.getElementById("threshSlider");
+        if (n >= parseFloat(sl.min) && n <= parseFloat(sl.max)) sl.value = n;
+        if (upd && prev !== n) {
+          const m = METRICS[state.metric];
+          const tInp = document.getElementById("titleInput");
+          const sInp = document.getElementById("summaryInput");
+          if (state.titleManual && tInp.value.includes(`${prev}${m.unit}`)) {
+            tInp.value = tInp.value.replace(`${prev}${m.unit}`, `${n}${m.unit}`);
+          }
+          if (state.summaryManual && sInp.value.includes(`${prev}${m.unit}`)) {
+            sInp.value = sInp.value.replace(`${prev}${m.unit}`, `${n}${m.unit}`);
+          }
+        }
+      }
+      if (upd) { autoTitle(); autoSummary(); updatePreview(); }
+    }
+    function setDuration(d, upd = true) { state.duration = d; markPills("durPills", "data-dur", d); if (upd) updatePreview(); }
+    function setSeverity(s, upd = true) { state.severity = s; markPills("sevPills", "data-sev", s); if (upd) updatePreview(); }
+
+    function scopeLabel() {
+      if (state.scopeType === "host" && state.scopeValue) return state.scopeValue;
+      if (state.scopeType === "project" && state.scopeValue) return state.scopeValue;
+      return state.osFilter !== "all" ? state.osFilter.toUpperCase() + " VMs" : "ALL VMs";
+    }
+    function autoTitle() {
+      if (state.titleManual) return;
+      const m = METRICS[state.metric];
+      document.getElementById("titleInput").value = state.metric === "status"
+        ? `[${scopeLabel()}] Host DOWN`
+        : `[${scopeLabel()}] ${m.label} ${state.operator === "gt" ? ">" : "<"} ${state.threshold}${m.unit}`;
+    }
+    function autoSummary() {
+      if (state.summaryManual) return;
+      const m = METRICS[state.metric];
+      document.getElementById("summaryInput").value = state.metric === "status"
+        ? "Server bilan aloqa uzildi (DOWN)!"
+        : `${m.label} ${state.threshold}${m.unit} dan ${state.operator === "gt" ? "oshdi" : "tushdi"}!`;
+    }
+    function updatePreview() {
+      const m = METRICS[state.metric];
+      const title = document.getElementById("titleInput").value || "Custom Alert";
+      const sum = document.getElementById("summaryInput").value || "";
+      const desc = document.getElementById("descInput").value || "";
+      const chat = document.getElementById("chatIdInput").value.trim();
+      document.getElementById("previewPanelTitle").textContent = m.panel;
+      document.getElementById("previewChatTarget").textContent = chat ? `Custom Chat: ${chat}` : `Default Group (${state.inventory.default_chat_id || ".env"})`;
+      const sevIcon = state.severity === "critical" ? "🔥" : (state.severity === "warning" ? "⚠️" : "ℹ️");
+      const hObj = state.scopeType === "host" && state.scopeValue
+        ? (state.inventory.hosts || []).find(x => x.host === state.scopeValue)
+        : (state.inventory.hosts || [])[0];
+      const h = (state.scopeType === "host" && state.scopeValue) ? state.scopeValue : (hObj?.host || "linuxclient");
+      const p = (state.scopeType === "project" && state.scopeValue) ? state.scopeValue : (hObj?.project || "CORE-LINUX");
+      const osBadge = (hObj?.os === "windows" || state.osFilter === "windows") ? "🪟 Windows" : "🐧 Linux";
+      const val = state.metric === "status" ? "0 (DOWN)" : `${(state.threshold + 2.1).toFixed(1)}${m.unit}`;
+      document.getElementById("tgPreviewBody").innerHTML =
+`🚨 <b>MUAMMO / ALARM (FIRING)</b>
+<i>${esc(state.inventory.company)}</i>
+
+<b>Alert:</b> ${esc(title)}
+<b>Loyiha (Group):</b> 🏷️ <code>${esc(p)}</code>
+<b>Server (VM):</b> <code>${esc(h)}</code>
+<b>Tizim (OS):</b> ${osBadge}
+<b>Daraja:</b> ${sevIcon} ${state.severity.toUpperCase()}
+<b>Joriy qiymat:</b> <code>${esc(val)}</code>
+${sum ? `<b>Qisqacha:</b> ${esc(sum)}\n` : ""}${desc ? `<b>Tafsilot:</b> ${esc(desc)}\n` : ""}
+📊 <span class="tg-link">Grafana Dashboardga o'tish</span>`;
+
+      const f = [];
+      if (state.osFilter !== "all") f.push(`os="${state.osFilter}"`);
+      if (state.scopeType === "project" && state.scopeValue) f.push(`project="${state.scopeValue}"`);
+      if (state.scopeType === "host" && state.scopeValue) f.push(`host="${state.scopeValue}"`);
+      document.getElementById("promqlPreview").textContent =
+        `${m.expr}${f.length ? `{${f.join(", ")}}` : ""} ${state.operator === "gt" ? ">" : "<"} ${state.threshold}${m.unit === "Mbps" ? "e6" : ""} [for ${state.duration}]`;
+    }
+    function collectPayload() {
+      return {
+        title: document.getElementById("titleInput").value.trim(),
+        scope_type: state.scopeType, scope_value: state.scopeValue, os_filter: state.osFilter,
+        metric: state.metric, operator: state.operator, threshold: parseFloat(state.threshold),
+        for_duration: state.duration, severity: state.severity,
+        summary: document.getElementById("summaryInput").value.trim(),
+        description: document.getElementById("descInput").value.trim(),
+        telegram_chat_id: document.getElementById("chatIdInput").value.trim()
+      };
+    }
+    async function saveRule() {
+      const payload = collectPayload();
+      if (!payload.title) return toast("Alert nomini kiriting!", "err");
+      const btn = document.getElementById("saveRuleBtn"); btn.disabled = true;
+      try {
+        const isEdit = !!state.editingUid;
+        const r = await fetch(isEdit ? `/api/builder/rules/${state.editingUid}` : "/api/builder/rules", {
+          method: isEdit ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Xato");
+        toast(isEdit ? `✅ Qoida yangilandi: ${d.title}` : `✅ Yaratildi: ${d.title}`);
+        resetForm();
+        await Promise.all([loadRules(), loadTree()]);
+        openView("rules");
+      } catch (e) { toast("❌ " + e.message, "err"); }
+      finally { btn.disabled = false; }
+    }
+    async function testRule() {
+      const payload = collectPayload();
+      const btn = document.getElementById("testRuleBtn"); btn.disabled = true; btn.textContent = "⏳ Yuborilmoqda...";
+      try {
+        const r = await fetch("/api/builder/test-rule", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Xato");
+        toast(`📨 Test alert (${d.host}) Telegramga yuborildi!`);
+      } catch (e) { toast("❌ " + e.message, "err"); }
+      finally { btn.disabled = false; btn.textContent = "📨 Telegramga Test"; }
+    }
+    function resetForm() {
+      state.editingUid = null;
+      document.getElementById("builderHeading").textContent = "🛠️ Yangi Alert Qoidasi";
+      document.getElementById("saveRuleBtn").textContent = "💾 Grafanada Saqlash";
+      document.getElementById("cancelEditBtn").style.display = "none";
+      document.getElementById("chatIdInput").value = "";
+      setScopeType("all"); setOsFilter("all"); initDefaultBuilder();
+    }
+
+    /* ==================== RULES TABLE ==================== */
+    function setRulesFilter(f) {
+      state.rulesFilter = f;
+      markPills("rulesFilterPills", "data-rf", f);
+      renderRulesTable();
+    }
+    async function loadRules() {
+      try {
+        const r = await fetch("/api/builder/rules");
+        const d = await r.json();
+        state.rules = d.rules || [];
+        document.getElementById("badgeRules").textContent = state.rules.length;
+        renderRulesTable();
+      } catch (e) {}
+    }
+    function renderRulesTable() {
+      const tb = document.getElementById("rulesTableBody");
+      const rq = state.rulesQuery;
+      const list = state.rules.filter(r => {
+        if (state.rulesFilter === "custom" && !r.editable) return false;
+        if (state.rulesFilter === "system" && r.editable) return false;
+        if (state.rulesFilter === "firing" && !r.firing) return false;
+        if (rq && !`${r.title} ${r.summary} ${r.expr}`.toLowerCase().includes(rq)) return false;
+        return true;
+      });
+      if (!list.length) { tb.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:24px;">Qoidalar topilmadi.</td></tr>`; return; }
+      tb.innerHTML = list.map(r => {
+        const unit = METRICS[r.metric]?.unit || "";
+        const cond = r.metric === "status" ? "UP < 1" : `${r.operator === "lt" ? "<" : ">"} ${r.threshold}${unit}`;
+        const sevCls = r.severity === "critical" ? "b-crit" : (r.severity === "warning" ? "b-warn" : "b-info");
+        return `
+          <tr>
+            <td><span class="badge ${r.firing ? "b-crit" : "b-ok"}">${r.firing ? "🔴 FIRING" : "🟢 NORMAL"}</span></td>
+            <td><strong>${esc(r.title)}</strong><div style="font-size:11.5px; color:var(--muted);">${esc(r.summary)}</div></td>
+            <td>${r.editable ? '<span class="badge b-cust">Custom</span>' : '<span class="badge b-sys">System</span>'}</td>
+            <td><span class="badge ${sevCls}">${esc(r.severity)}</span></td>
+            <td><strong>${esc(cond)}</strong> <span style="color:var(--muted);">(${esc(r.for_duration)})</span></td>
+            <td>
+              ${r.editable
+                ? `<div style="display:flex; gap:6px;"><button class="btn btn-sm" onclick="editRule('${r.uid}')">✏️</button><button class="btn btn-sm btn-danger" onclick="deleteRule('${r.uid}','${esc(r.title)}')">🗑️</button></div>`
+                : `<span style="font-size:11.5px; color:var(--muted);">Standart</span>`}
+            </td>
+          </tr>`;
+      }).join("");
+    }
+    function editRule(uid) {
+      const r = state.rules.find(x => x.uid === uid);
+      if (!r) return;
+      state.editingUid = uid; state.activeTpl = null;
+      openView("builder");
+      document.getElementById("builderHeading").textContent = "✏️ Qoidani Tahrirlash";
+      document.getElementById("saveRuleBtn").textContent = "💾 Yangilash";
+      document.getElementById("cancelEditBtn").style.display = "inline-flex";
+      setOsFilter(r.os_filter || "all"); setScopeType(r.scope_type || "all");
+      if (r.scope_value) selectScopeValue(r.scope_value);
+      setMetric(r.metric || "cpu", false); setOperator(r.operator || "gt", false);
+      if (r.threshold !== null && r.threshold !== undefined) onThresholdInput(r.threshold, false);
+      setDuration(r.for_duration || "1m", false); setSeverity(r.severity || "warning", false);
+      document.getElementById("titleInput").value = r.title || "";
+      document.getElementById("summaryInput").value = r.summary || "";
+      document.getElementById("descInput").value = r.description || "";
+      document.getElementById("chatIdInput").value = r.telegram_chat_id || "";
+      // Keep auto-sync active if title follows standard [Scope] format
+      state.titleManual = !(r.title || "").startsWith("[");
+      state.summaryManual = false;
+      updatePreview();
+    }
+    async function deleteRule(uid, title) {
+      if (!confirm(`"${title}" qoidasini o'chirasizmi?`)) return;
+      const r = await fetch(`/api/builder/rules/${uid}`, { method: "DELETE" });
+      if (r.ok) { toast(`🗑️ O'chirildi: ${title}`); await Promise.all([loadRules(), loadTree()]); }
+      else toast("❌ O'chirishda xato", "err");
+    }
+
+    /* ==================== ONBOARDING ==================== */
+    function syncOnboardSelect() {
+      const sel = document.getElementById("onboardGroupSelect");
+      const cur = sel.value;
+      const ps = state.inventory.projects?.length ? state.inventory.projects : ["GENERAL"];
+      sel.innerHTML = ps.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+      if (cur && ps.includes(cur)) sel.value = cur;
+      loadOnboardCommands();
+    }
+    async function loadOnboardCommands() {
+      const p = document.getElementById("onboardGroupSelect").value || "GENERAL";
+      const env = document.getElementById("onboardEnvSelect").value || "prod";
+      const host = document.getElementById("onboardHostInput").value.trim();
+      const r = await fetch(`/api/builder/join-commands?project=${encodeURIComponent(p)}&env=${encodeURIComponent(env)}&host=${encodeURIComponent(host)}`);
+      if (r.ok) {
+        const d = await r.json();
+        document.getElementById("onboardLinuxCmd").textContent = d.linux;
+        document.getElementById("onboardWinCmd").textContent = d.windows;
+      }
+    }
+
+    /* ==================== TELEGRAM BOT SETTINGS ==================== */
+    function toggleTokenVis() {
+      const inp = document.getElementById("botTokenInput");
+      inp.type = inp.type === "password" ? "text" : "password";
+    }
+    function setAlertLang(lang) {
+      state.alertLang = lang;
+      markPills("langPills", "data-lang", lang);
+    }
+    async function loadBotSettings() {
+      try {
+        const r = await fetch("/api/builder/settings");
+        if (!r.ok) return;
+        const d = await r.json();
+        const dot = document.getElementById("navBotDot");
+        const badge = document.getElementById("botStatusBadge");
+        if (d.telegram_configured) {
+          dot.className = "dot dot-up";
+          badge.className = "badge b-ok";
+          badge.textContent = d.bot_info?.username ? `✅ Ulangan (@${d.bot_info.username})` : "✅ Ulangan";
+        } else {
+          dot.className = "dot dot-down";
+          badge.className = "badge b-warn";
+          badge.textContent = "⚠️ Sozlanmagan";
+        }
+        document.getElementById("currentTokenHint").textContent = d.bot_token_configured
+          ? `Hozirgi saqlangan token: ${d.bot_token_masked}${d.bot_info?.username ? ` (@${d.bot_info.username})` : ""} — almashtirish uchun yangisini yozing`
+          : "Hozircha Bot Token kiritilmagan (@BotFather dan olib kiriting)";
+        document.getElementById("botTokenInput").value = "";
+        document.getElementById("botChatIdInput").value = d.chat_id || "";
+        document.getElementById("botThreadIdInput").value = d.thread_id || "";
+        document.getElementById("companyNameInput").value = d.company_name || "Enterprise Infrastructure";
+        setAlertLang(d.alert_language || "uz");
+        const tzSel = document.getElementById("timezoneSelect");
+        if ([...tzSel.options].some(o => o.value === d.display_timezone)) tzSel.value = d.display_timezone;
+      } catch (e) {}
+    }
+    async function saveBotSettings() {
+      const btn = document.getElementById("saveBotBtn");
+      btn.disabled = true;
+      try {
+        const payload = {
+          bot_token: document.getElementById("botTokenInput").value.trim(),
+          chat_id: document.getElementById("botChatIdInput").value.trim(),
+          thread_id: document.getElementById("botThreadIdInput").value.trim(),
+          company_name: document.getElementById("companyNameInput").value.trim(),
+          alert_language: state.alertLang,
+          display_timezone: document.getElementById("timezoneSelect").value
+        };
+        const r = await fetch("/api/builder/settings", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Saqlashda xato");
+        toast(`✅ Bot sozlamalari saqlandi va faollashtirildi! (${d.bot_info?.username ? "@" + d.bot_info.username : d.chat_id})`);
+        await Promise.all([loadBotSettings(), loadInventory()]);
+      } catch (e) {
+        toast("❌ " + e.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+    async function discoverTelegramChats() {
+      const btn = document.getElementById("discoverChatsBtn");
+      const box = document.getElementById("discoveredChatsBox");
+      btn.disabled = true; btn.textContent = "⏳ Izlanmoqda...";
+      try {
+        const r = await fetch("/api/builder/settings/discover-chats", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ bot_token: document.getElementById("botTokenInput").value.trim() })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Xato");
+        box.style.display = "block";
+        if (!d.chats || !d.chats.length) {
+          box.innerHTML = `<div style="font-size:12px; color:var(--muted);">Guruh topilmadi. Avval <strong>@${esc(d.bot_username)}</strong> botni Telegram guruhingizga qo'shib, guruhda 1 ta xabar yozing va qayta bosing!</div>`;
+        } else {
+          box.innerHTML = `<div style="font-size:11.5px; color:var(--muted); margin-bottom:7px;">Topilgan chatlar (1 klikda tanlang):</div>` +
+            `<div style="display:flex; flex-wrap:wrap; gap:7px;">` +
+            d.chats.map(c =>
+              `<button type="button" class="vm-chip" onclick="pickDiscoveredChat('${esc(c.id)}','${esc(c.thread_id || "")}')">💬 <strong>${esc(c.title)}</strong> <span style="color:var(--muted);">(${esc(c.id)})</span></button>`
+            ).join("") + `</div>`;
+        }
+      } catch (e) {
+        toast("❌ " + e.message, "err");
+      } finally {
+        btn.disabled = false; btn.textContent = "🔍 Guruhlarni topish";
+      }
+    }
+    function pickDiscoveredChat(cid, tid) {
+      document.getElementById("botChatIdInput").value = cid;
+      if (tid) document.getElementById("botThreadIdInput").value = tid;
+      toast(`✅ Chat ID tanlandi: ${cid}`);
+    }
+    async function testTelegramBot() {
+      const btn = document.getElementById("testBotBtn");
+      btn.disabled = true; btn.textContent = "⏳ Yuborilmoqda...";
+      try {
+        const r = await fetch("/api/builder/settings/test-telegram", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            bot_token: document.getElementById("botTokenInput").value.trim(),
+            chat_id: document.getElementById("botChatIdInput").value.trim(),
+            thread_id: document.getElementById("botThreadIdInput").value.trim()
+          })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Yuborishda xato");
+        toast(`📨 Test xabar Telegramga (${d.chat_id}) muvaffaqiyatli yuborildi!`);
+      } catch (e) {
+        toast("❌ " + e.message, "err");
+      } finally {
+        btn.disabled = false; btn.textContent = "📨 Test Xabar Yuborish";
+      }
+    }
+
+    /* ==================== INVENTORY & BOOT ==================== */
+    async function loadInventory() {
+      const r = await fetch("/api/builder/inventory");
+      if (!r.ok) return;
+      state.inventory = await r.json();
+      document.getElementById("companyNameSide").textContent = state.inventory.company;
+      const gUrl = state.inventory.grafana_public_url;
+      if (gUrl) {
+        document.getElementById("linkOverview").href = `${gUrl}/d/enterprise-fleet-overview`;
+        document.getElementById("linkLinuxDash").href = `${gUrl}/d/enterprise-linux-vm/linux-vm-monitoring`;
+        document.getElementById("linkWindowsDash").href = `${gUrl}/d/enterprise-windows-vm/windows-vm-monitoring`;
+        document.getElementById("linkGrafanaAlerts").href = `${gUrl}/alerting/list`;
+      }
+      renderPicker();
+      syncOnboardSelect();
+      updatePreview();
+    }
+    async function refreshAll() {
+      await Promise.all([loadInventory(), loadTree(), loadRules()]);
+      toast("🔄 Ma'lumotlar yangilandi");
+    }
+
+    initDefaultBuilder();
+    loadInventory();
+    loadTree();
+    loadRules();
+    loadBotSettings();
+    if (window.location.pathname.includes("custom-alert") || window.location.pathname.includes("custo-allert")) {
+      openView("builder");
+    } else if (window.location.pathname.includes("bot-settings")) {
+      openView("bot");
+    }
+  </script>
+</body>
+</html>

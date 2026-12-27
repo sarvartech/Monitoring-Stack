@@ -1,0 +1,27 @@
+# Secrets & Environment Files (NEVER commit real credentials!)
+.env
+.env.*
+!.env.example
+*.env
+enroll.env
+
+# Python & Virtual Environments
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+playwright-browsers/
+
+# Runtime / Local Inventory State
+prometheus/targets/groups_registry.json
+*.log
+*.png
+*.jpg
+
+# Release Archives & OS Files
+*.zip
+*.tar.gz
+.DS_Store
+Thumbs.db
