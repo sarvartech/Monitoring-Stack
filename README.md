@@ -8,6 +8,8 @@ Supports both **Ubuntu / Debian (`apt`)** and **CentOS / Rocky / AlmaLinux / RHE
 
 ## Architecture
 
+![Enterprise VM Monitoring Topology](docs/screenshots/architecture-topology.svg)
+
 ```
  [Linux VMs]   ── node_exporter (:9100) ──────────┐
                                                    ▼

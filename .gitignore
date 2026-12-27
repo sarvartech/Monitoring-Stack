@@ -21,6 +21,7 @@ prometheus/targets/groups_registry.json
 *.jpg
 !docs/screenshots/*.png
 !docs/screenshots/*.jpg
+!docs/screenshots/*.svg
 
 # Release Archives & OS Files
 *.zip
